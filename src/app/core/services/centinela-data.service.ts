@@ -41,7 +41,9 @@ export class CentinelaDataService {
       password_hash: '$2b$12$7xM...e1P',
       role: 'OPERATOR',
       is_active: true,
-      created_at: '2026-09-01T14:20:00-05:00'
+      created_at: '2026-09-01T14:20:00-05:00',
+      campus_name: 'Campus Central',
+      assigned_zone_ids: [1, 2, 4]
     },
     {
       id: 3,
@@ -50,7 +52,9 @@ export class CentinelaDataService {
       password_hash: '$2b$12$3pL...q9Z',
       role: 'ADMIN',
       is_active: true,
-      created_at: '2026-07-15T08:00:00-05:00'
+      created_at: '2026-07-15T08:00:00-05:00',
+      campus_name: 'Campus Central',
+      assigned_zone_ids: [1, 2, 3, 4]
     },
     {
       id: 4,
@@ -112,6 +116,13 @@ export class CentinelaDataService {
       terms_id: 2,
       accepted: true,
       accepted_at: '2026-11-01T09:30:00-05:00'
+    },
+    {
+      id: 3,
+      user_id: 2,
+      terms_id: 2,
+      accepted: true,
+      accepted_at: '2026-11-03T07:50:10-05:00'
     }
   ]);
 
@@ -374,7 +385,36 @@ export class CentinelaDataService {
       silenced_at: null,
       review_status: 'PENDING',
       reviewed_by: null,
-      operator_notes: null
+      operator_notes: null,
+      bounding_box: { top: 30, left: 40, width: 28, height: 45 }
+    },
+    {
+      id: 1036,
+      camera_id: 4,
+      category_id: 1,
+      confidence: 0.9040,
+      occurred_at: '2026-11-16T16:18:20-05:00',
+      alarm_active: false,
+      silenced_by: 2,
+      silenced_at: '2026-11-16T16:18:55-05:00',
+      review_status: 'CONFIRMED',
+      reviewed_by: 2,
+      reviewed_at: '2026-11-16T16:19:10-05:00',
+      operator_notes: 'Discusión con empujones en la entrada de cafetería. Seguridad interna acudió en menos de 2 minutos.'
+    },
+    {
+      id: 1035,
+      camera_id: 2,
+      category_id: 3,
+      confidence: 0.8210,
+      occurred_at: '2026-11-14T11:05:44-05:00',
+      alarm_active: false,
+      silenced_by: null,
+      silenced_at: null,
+      review_status: 'DISMISSED',
+      reviewed_by: 2,
+      reviewed_at: '2026-11-14T11:06:30-05:00',
+      operator_notes: 'Falso positivo: grupo de estudiantes corriendo hacia el transporte universitario.'
     }
   ]);
 
@@ -632,13 +672,13 @@ export class CentinelaDataService {
       list.map((inc) =>
         inc.id === incidentId
           ? {
-              ...inc,
-              review_status: status,
-              reviewed_by: reviewerId,
-              reviewed_at: now,
-              alarm_active: status === 'DISMISSED' ? false : inc.alarm_active,
-              operator_notes: notes !== undefined ? notes : inc.operator_notes
-            }
+            ...inc,
+            review_status: status,
+            reviewed_by: reviewerId,
+            reviewed_at: now,
+            alarm_active: status === 'DISMISSED' ? false : inc.alarm_active,
+            operator_notes: notes !== undefined ? notes : inc.operator_notes
+          }
           : inc
       )
     );

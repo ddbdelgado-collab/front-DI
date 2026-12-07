@@ -1,229 +1,497 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { CentinelaDataService } from '../../core/services/centinela-data.service';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { AuthService } from '../../core/services/auth.service';
+import { ForgotPasswordDialogComponent } from './forgot-password-dialog.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatIconModule,
+    MatCheckboxModule,
+    MatProgressSpinnerModule,
+    MatDialogModule,
+    MatSnackBarModule
+  ],
   template: `
-    <div class="login-shell">
-      <div class="login-card m3-card">
-        <div class="login-brand">
+    <main class="login-page">
+      <mat-card class="login-card" appearance="outlined">
+        <!-- Compact Brand Identity inside Card -->
+        <div class="brand-header">
           <span class="brand-mark">
-            <span class="material-icons-outlined">videocam</span>
+            <mat-icon fontSet="material-icons-outlined">videocam</mat-icon>
           </span>
-          <div>
+          <div class="brand-copy">
             <strong>centinela</strong>
-            <small>SEGURIDAD CON IA · CENTRO DE CONTROL</small>
+            <small>SEGURIDAD CON IA</small>
           </div>
         </div>
 
-        <h1>Acceso de operadores</h1>
-        <p class="subtitle">
-          Selecciona un perfil de la tabla <code>users</code> o ingresa credenciales para acceder a la consola de monitoreo.
-        </p>
+        <header class="card-header">
+          <h1>Iniciar sesión</h1>
+          <p>Ingresa tus credenciales para acceder a tu consola de seguridad.</p>
+        </header>
 
-        <div class="quick-users">
-          <span class="eyebrow">CAMBIO RÁPIDO DE SESIÓN (MOCK USERS)</span>
-          <div class="user-list">
-            @for (u of data.users(); track u.id) {
-              <button
-                type="button"
-                class="user-pill"
-                [class.selected]="data.currentUser().id === u.id"
-                [disabled]="!u.is_active"
-                (click)="selectQuickUser(u.id)">
-                <div class="u-info">
-                  <strong>{{ u.name }}</strong>
-                  <small>{{ u.email }}</small>
-                </div>
-                <span class="m3-badge" [class.badge-info]="u.role === 'ADMIN'" [class.badge-success]="u.role === 'SUPERVISOR'" [class.badge-neutral]="u.role === 'OPERATOR'">
-                  {{ u.role }}
-                </span>
-                @if (!hasAccepted(u.id)) {
-                  <span class="m3-badge badge-warning">Términos pendientes</span>
-                }
-              </button>
+        @if (errorMessage()) {
+          <div class="error-banner" role="alert">
+            <mat-icon fontSet="material-icons-outlined">error_outline</mat-icon>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
+          <!-- Email Field -->
+          <mat-form-field appearance="outline" class="auth-field" hideRequiredMarker>
+            <mat-label>Correo electrónico</mat-label>
+            <mat-icon matIconPrefix fontSet="material-icons-outlined" class="input-icon">mail</mat-icon>
+            <input
+              matInput
+              type="email"
+              formControlName="email"
+              placeholder=""
+              autocomplete="username" />
+            @if (loginForm.controls.email.touched && loginForm.controls.email.hasError('required')) {
+              <mat-error>Ingresa tu correo electrónico.</mat-error>
             }
-          </div>
-        </div>
+            @if (loginForm.controls.email.touched && loginForm.controls.email.hasError('email')) {
+              <mat-error>El formato del correo no es válido.</mat-error>
+            }
+          </mat-form-field>
 
-        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
-          <div class="m3-field">
-            <label for="email">Correo institucional (<code>users.email</code>)</label>
-            <input id="email" type="email" formControlName="email" />
-          </div>
-          <div class="m3-field">
-            <label for="password">Contraseña</label>
-            <input id="password" type="password" formControlName="password" />
+          <!-- Password Field -->
+          <mat-form-field appearance="outline" class="auth-field" hideRequiredMarker>
+            <mat-label>Contraseña</mat-label>
+            <mat-icon matIconPrefix fontSet="material-icons-outlined" class="input-icon">lock</mat-icon>
+            <input
+              matInput
+              [type]="hidePassword() ? 'password' : 'text'"
+              formControlName="password"
+              placeholder=""
+              autocomplete="current-password" />
+            <button
+              mat-icon-button
+              matIconSuffix
+              type="button"
+              class="visibility-toggle-btn"
+              [attr.aria-label]="hidePassword() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+              (click)="hidePassword.set(!hidePassword())">
+              <mat-icon fontSet="material-icons-outlined">
+                {{ hidePassword() ? 'visibility' : 'visibility_off' }}
+              </mat-icon>
+            </button>
+            @if (loginForm.controls.password.touched && loginForm.controls.password.hasError('required')) {
+              <mat-error>Ingresa tu contraseña.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="options-row">
+            <mat-checkbox formControlName="rememberMe" color="primary">
+              Mantener sesión iniciada
+            </mat-checkbox>
+
+            <button type="button" class="forgot-link" (click)="openForgotPassword()">
+              ¿Olvidaste tu contraseña?
+            </button>
           </div>
 
-          <div class="human-principle">
-            <span class="material-icons-outlined">verified_user</span>
-            <span><strong>La IA alerta. Tú decides.</strong> Vigente: {{ data.currentTerms().version }} ({{ data.currentTerms().title }})</span>
-          </div>
-
-          <button class="m3-primary-btn full-btn" type="submit" [disabled]="loginForm.invalid">
-            Ingresar al Centro de Control
-            <span class="material-icons-outlined">arrow_forward</span>
+          <button
+            type="submit"
+            class="m3-primary-btn submit-btn"
+            [disabled]="isLoading()">
+            @if (isLoading()) {
+              <mat-spinner diameter="20" class="btn-spinner"></mat-spinner>
+              <span>Verificando acceso...</span>
+            } @else {
+              <span>Iniciar sesión</span>
+              <mat-icon fontSet="material-icons-outlined" class="submit-arrow">arrow_forward</mat-icon>
+            }
           </button>
         </form>
-      </div>
-    </div>
+
+        <!-- Discreet Demo Quick-Access Buttons -->
+        <section class="demo-access-section" aria-label="Accesos rápidos de demostración">
+          <div class="demo-divider">
+            <span>Accesos rápidos de demostración</span>
+          </div>
+
+          <div class="demo-chips-row">
+            <button
+              type="button"
+              class="demo-chip"
+              [disabled]="isLoading()"
+              (click)="quickDemoLogin('admin')">
+              <mat-icon fontSet="material-icons-outlined">admin_panel_settings</mat-icon>
+              <span>Probar como Administrador</span>
+            </button>
+
+            <button
+              type="button"
+              class="demo-chip chip-operator"
+              [disabled]="isLoading()"
+              (click)="quickDemoLogin('operator')">
+              <mat-icon fontSet="material-icons-outlined">headset_mic</mat-icon>
+              <span>Probar como Operador</span>
+            </button>
+          </div>
+
+          <p class="demo-creds-hint">
+            Admin: <code>rquispe&#64;centinela.edu.pe</code> / <code>Admin123!</code><br />
+            Operador: <code>vsalazar&#64;centinela.edu.pe</code> / <code>Operador123!</code>
+          </p>
+        </section>
+      </mat-card>
+    </main>
   `,
   styles: [`
-    .login-shell {
+    .login-page {
+      min-height: 100vh;
       min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      background: linear-gradient(135deg, var(--m3-surface) 0%, var(--m3-blue-soft) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: var(--m3-surface);
     }
+
     .login-card {
-      width: min(100%, 500px);
-      padding: 32px;
-      border-radius: 24px;
-      box-shadow: 0 16px 48px rgba(10, 43, 101, 0.12);
+      width: 100%;
+      max-width: 440px;
+      padding: 36px 32px 30px;
+      border-radius: 24px !important;
+      background: var(--m3-card) !important;
+      border: 1px solid var(--m3-outline-soft) !important;
+      box-shadow: 0 10px 34px rgba(10, 43, 101, 0.08);
+      text-align: left;
     }
-    .login-brand {
+
+    .brand-header {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 24px;
     }
     .brand-mark {
       display: grid;
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
       place-items: center;
       border-radius: 12px;
       background: var(--m3-primary);
-      color: #fff;
+      color: #ffffff;
     }
-    .login-brand strong {
-      display: block;
+    .brand-mark mat-icon {
+      width: 22px;
+      height: 22px;
       font-size: 22px;
-      color: var(--m3-brand-deep);
+    }
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .brand-copy strong {
+      font-size: 21px;
       font-weight: 500;
+      color: var(--m3-brand-deep);
+      line-height: 25px;
     }
-    .login-brand small {
+    .brand-copy small {
       font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.65px;
-      color: var(--m3-muted);
-    }
-    h1 {
-      margin: 0;
-      font-size: 24px;
-      font-weight: 400;
-    }
-    .subtitle {
-      margin: 6px 0 20px;
-      font-size: 13px;
-      color: var(--m3-muted);
-      line-height: 1.45;
-    }
-    .quick-users {
-      margin-bottom: 20px;
-    }
-    .eyebrow {
-      display: block;
-      margin-bottom: 8px;
-      font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.7px;
       color: var(--m3-muted);
     }
-    .user-list {
-      display: grid;
-      gap: 8px;
+
+    .card-header {
+      margin-bottom: 22px;
     }
-    .user-pill {
+    .card-header h1 {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 500;
+      color: var(--m3-ink);
+      letter-spacing: -0.3px;
+      line-height: 1.25;
+    }
+    .card-header p {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      color: var(--m3-muted);
+      line-height: 1.45;
+    }
+
+    .error-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      border-radius: 12px;
+      background: var(--m3-error-container);
+      color: var(--m3-error-ink);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .error-banner mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+    }
+
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .auth-field {
+      width: 100%;
+      text-align: left;
+    }
+
+    .input-icon {
+      color: var(--m3-muted);
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .visibility-toggle-btn {
+      color: var(--m3-muted);
+    }
+    .visibility-toggle-btn mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+
+    .options-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 14px;
-      border: 1px solid var(--m3-outline);
-      border-radius: 12px;
-      background: var(--m3-surface);
-      text-align: left;
-      transition: border-color 0.15s, background 0.15s;
+      margin: -2px 0 14px;
+      flex-wrap: wrap;
     }
-    .user-pill.selected {
-      border-color: var(--m3-primary);
-      background: var(--m3-blue-soft);
-    }
-    .user-pill:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .u-info {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      flex: 1;
-    }
-    .u-info strong {
+    .forgot-link {
+      border: 0;
+      background: transparent;
+      padding: 4px 2px;
+      color: var(--m3-primary);
       font-size: 13px;
+      font-weight: 500;
     }
-    .u-info small {
-      font-size: 11px;
-      color: var(--m3-muted);
+    .forgot-link:hover {
+      text-decoration: underline;
     }
-    .login-form {
-      display: grid;
-      gap: 14px;
+
+    .submit-btn {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      font-weight: 600;
     }
-    .human-principle {
+    .submit-arrow {
+      font-size: 19px;
+      width: 19px;
+      height: 19px;
+    }
+    .btn-spinner {
+      --mdc-circular-progress-active-indicator-color: #ffffff;
+    }
+
+    /* Demo Quick Access */
+    .demo-access-section {
+      margin-top: 24px;
+    }
+    .demo-divider {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--m3-blue-container);
-      color: var(--m3-brand-deep);
+      gap: 12px;
+      margin-bottom: 14px;
+      color: var(--m3-muted);
       font-size: 11.5px;
-      line-height: 1.4;
+      font-weight: 500;
     }
-    .full-btn {
-      width: 100%;
-      min-height: 44px;
-      margin-top: 4px;
+    .demo-divider::before,
+    .demo-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--m3-outline-soft);
+    }
+    .demo-chips-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .demo-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 8px 10px;
+      border: 1px solid var(--m3-outline);
+      border-radius: 12px;
+      background: var(--m3-low);
+      color: var(--m3-brand-deep);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+      transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    .demo-chip:hover:not(:disabled) {
+      background: var(--m3-blue-container);
+      border-color: var(--m3-primary);
+      transform: translateY(-1px);
+    }
+    .demo-chip:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .demo-chip mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      flex: 0 0 18px;
+      color: var(--m3-primary);
+    }
+    .demo-chip.chip-operator mat-icon {
+      color: var(--m3-success);
+    }
+    .demo-creds-hint {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: 11px;
+      color: var(--m3-muted);
+      line-height: 1.65;
+    }
+    .demo-creds-hint code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--m3-low);
+      color: var(--m3-ink);
+      font-size: 10.5px;
+    }
+
+    @media (max-width: 500px) {
+      .login-card {
+        padding: 28px 20px 24px;
+        border-radius: 20px !important;
+      }
+      .demo-chips-row {
+        grid-template-columns: 1fr;
+      }
     }
   `]
 })
 export class LoginComponent {
-  readonly data = inject(CentinelaDataService);
+  private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
+
+  readonly hidePassword = signal<boolean>(true);
+  readonly isLoading = signal<boolean>(false);
+  readonly errorMessage = signal<string>('');
 
   readonly loginForm = this.fb.nonNullable.group({
-    email: [this.data.currentUser().email, [Validators.required, Validators.email]],
-    password: ['••••••••••••', [Validators.required]]
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
+    rememberMe: [true]
   });
 
-  selectQuickUser(userId: number): void {
-    this.data.switchActiveUser(userId);
-    this.loginForm.patchValue({ email: this.data.currentUser().email });
-  }
-
-  hasAccepted(userId: number): boolean {
-    const terms = this.data.currentTerms();
-    return this.data.termsAcceptances().some(
-      (a) => a.user_id === userId && a.terms_id === terms.id && a.accepted
-    );
-  }
-
   onSubmit(): void {
-    const email = this.loginForm.getRawValue().email;
-    const found = this.data.users().find((u) => u.email.toLowerCase() === email.toLowerCase() && u.is_active);
-    if (found) {
-      this.data.switchActiveUser(found.id);
+    this.errorMessage.set('');
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
     }
-    this.router.navigate(['/monitoreo']);
+
+    const { email, password, rememberMe } = this.loginForm.getRawValue();
+    this.performLogin(email, password, rememberMe);
+  }
+
+  quickDemoLogin(role: 'admin' | 'operator'): void {
+    if (this.isLoading()) return;
+    const creds = this.auth.demoAccounts[role];
+    this.errorMessage.set('');
+    this.loginForm.patchValue({
+      email: creds.email,
+      password: creds.password,
+      rememberMe: true
+    });
+    this.performLogin(creds.email, creds.password, true);
+  }
+
+  openForgotPassword(): void {
+    const ref = this.dialog.open(ForgotPasswordDialogComponent, {
+      width: '440px',
+      maxWidth: '94vw',
+      panelClass: 'm3-mat-dialog'
+    });
+
+    ref.afterClosed().subscribe((sent) => {
+      if (sent) {
+        this.snackBar.open('Revisa tu bandeja de entrada para restablecer tu contraseña.', 'OK', {
+          duration: 3500,
+          horizontalPosition: 'end',
+          verticalPosition: 'bottom'
+        });
+      }
+    });
+  }
+
+  private performLogin(email: string, password: string, rememberMe: boolean): void {
+    this.isLoading.set(true);
+    this.auth.login(email, password, rememberMe).subscribe({
+      next: (res) => {
+        this.isLoading.set(false);
+        if (!res.success || !res.user) {
+          this.errorMessage.set(
+            res.errorMessage || 'Credenciales inválidas. Inténtalo nuevamente.'
+          );
+          return;
+        }
+
+        const firstName = res.user.name.split(' ')[0];
+        this.snackBar.open(`Bienvenido/a, ${firstName}.`, 'OK', {
+          duration: 2800,
+          horizontalPosition: 'end',
+          verticalPosition: 'bottom'
+        });
+        this.router.navigate([this.auth.getHomeRouteForCurrentRole()]);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.errorMessage.set('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+      }
+    });
   }
 }

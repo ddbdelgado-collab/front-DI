@@ -181,7 +181,7 @@ import { Incident, ReviewStatus } from '../../../core/models/database.models';
             <button class="m3-outlined-btn" type="button" (click)="closed.emit()">Cerrar</button>
             <button class="m3-outlined-btn dismiss-btn" type="button" (click)="submitReview('DISMISSED')">
               <span class="material-icons-outlined">close</span>
-              Descartar falso positivo
+              Descartar
             </button>
             <button class="m3-primary-btn" type="button" (click)="submitReview('CONFIRMED')">
               <span class="material-icons-outlined">check_circle</span>

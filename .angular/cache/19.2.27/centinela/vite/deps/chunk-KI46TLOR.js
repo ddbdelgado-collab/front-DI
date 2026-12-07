@@ -4,7 +4,7 @@ import {
   EventManager,
   EventManagerPlugin,
   SharedStylesHost
-} from "./chunk-EZ6LU546.js";
+} from "./chunk-7YHS7FC3.js";
 import {
   CommonModule,
   DOCUMENT,
@@ -15,7 +15,7 @@ import {
   isPlatformServer,
   parseCookieValue,
   setRootDomAdapter
-} from "./chunk-BWI7AWJA.js";
+} from "./chunk-CQINQGX3.js";
 import {
   APP_BOOTSTRAP_LISTENER,
   ApplicationModule,
@@ -32,7 +32,6 @@ import {
   Injector,
   NgModule,
   NgZone,
-  Observable,
   Optional,
   PLATFORM_ID,
   PLATFORM_INITIALIZER,
@@ -50,9 +49,6 @@ import {
   Version,
   XSS_SECURITY_URL,
   ZONELESS_ENABLED,
-  __async,
-  __objRest,
-  __spreadValues,
   _global,
   _sanitizeHtml,
   _sanitizeUrl,
@@ -64,28 +60,20 @@ import {
   bypassSanitizationTrustStyle,
   bypassSanitizationTrustUrl,
   computed,
-  concatMap,
   createPlatformFactory,
-  filter,
-  finalize,
   formatRuntimeError,
   forwardRef,
-  from,
   inject,
   internalCreateApplication,
   linkedSignal,
   makeEnvironmentProviders,
   makeStateKey,
-  map,
-  of,
   performanceMarkFeature,
   platformCore,
   runInInjectionContext,
   setClassMetadata,
   setDocument,
   signal,
-  switchMap,
-  tap,
   truncateMiddle,
   unwrapSafeValue,
   withDomHydration,
@@ -96,7 +84,21 @@ import {
   ɵɵdefineInjector,
   ɵɵdefineNgModule,
   ɵɵinject
-} from "./chunk-3MYSNP65.js";
+} from "./chunk-AN6X3OOZ.js";
+import {
+  Observable,
+  __async,
+  __objRest,
+  __spreadValues,
+  concatMap,
+  filter,
+  finalize,
+  from,
+  map,
+  of,
+  switchMap,
+  tap
+} from "./chunk-IX3CGTIG.js";
 
 // node_modules/@angular/platform-browser/fesm2022/browser-0WrrQdE0.mjs
 var BrowserDomAdapter = class _BrowserDomAdapter extends DomAdapter {
@@ -3706,6 +3708,7 @@ function provideClientHydration(...features) {
 var VERSION = new Version("19.2.25");
 
 export {
+  HttpClient,
   BrowserDomAdapter,
   BrowserGetTestability,
   DomEventsPlugin,
@@ -3748,4 +3751,4 @@ export {
    * License: MIT
    *)
 */
-//# sourceMappingURL=chunk-7T3T5KIJ.js.map
+//# sourceMappingURL=chunk-KI46TLOR.js.map

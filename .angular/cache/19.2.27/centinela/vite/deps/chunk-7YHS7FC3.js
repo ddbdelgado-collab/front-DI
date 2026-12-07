@@ -2,7 +2,7 @@ import {
   DOCUMENT,
   getDOM,
   isPlatformServer
-} from "./chunk-BWI7AWJA.js";
+} from "./chunk-CQINQGX3.js";
 import {
   APP_ID,
   CSP_NONCE,
@@ -16,12 +16,14 @@ import {
   RuntimeError,
   TracingService,
   ViewEncapsulation,
-  __spreadProps,
-  __spreadValues,
   setClassMetadata,
   ɵɵdefineInjectable,
   ɵɵinject
-} from "./chunk-3MYSNP65.js";
+} from "./chunk-AN6X3OOZ.js";
+import {
+  __spreadProps,
+  __spreadValues
+} from "./chunk-IX3CGTIG.js";
 
 // node_modules/@angular/platform-browser/fesm2022/dom_renderer-DGKzginR.mjs
 var EVENT_MANAGER_PLUGINS = new InjectionToken(ngDevMode ? "EventManagerPlugins" : "");
@@ -750,4 +752,4 @@ export {
    * License: MIT
    *)
 */
-//# sourceMappingURL=chunk-EZ6LU546.js.map
+//# sourceMappingURL=chunk-7YHS7FC3.js.map

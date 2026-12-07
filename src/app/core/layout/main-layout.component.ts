@@ -1,7 +1,18 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet
+} from '@angular/router';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { filter } from 'rxjs/operators';
 import { CentinelaDataService } from '../services/centinela-data.service';
+import { AuthService } from '../services/auth.service';
 import { IncidentReviewModalComponent } from '../../shared/components/incident-review-modal/incident-review-modal.component';
 import { Incident } from '../models/database.models';
 
@@ -13,6 +24,9 @@ import { Incident } from '../models/database.models';
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    MatMenuModule,
+    MatDividerModule,
+    MatSnackBarModule,
     IncidentReviewModalComponent
   ],
   template: `
@@ -32,40 +46,69 @@ import { Incident } from '../models/database.models';
           </button>
         </div>
 
-        <button class="review-fab" type="button" (click)="openPriorityReview()">
+        <button class="review-fab" type="button" (click)="onFabClick()">
           <span class="material-icons-outlined">error_outline</span>
           <span>Revisar alertas</span>
-          @if (data.pendingIncidents().length > 0) {
-            <span class="fab-count">{{ data.pendingIncidents().length }}</span>
+          @if (activePendingCount() > 0) {
+            <span class="fab-count">{{ activePendingCount() }}</span>
           }
         </button>
 
-        <div class="nav-caption">CENTRO DE CONTROL</div>
-        <nav class="monitoring-nav" aria-label="Navegación principal">
-          <a routerLink="/monitoreo" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
-            <span class="material-icons-outlined">grid_view</span>
-            <span>Panel General</span>
-          </a>
-          <a routerLink="/incidentes" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
-            <span class="material-icons-outlined">history</span>
-            <span>Historial</span>
-            @if (data.pendingIncidents().length > 0) {
-              <span class="nav-pill-count">{{ data.pendingIncidents().length }}</span>
-            }
-          </a>
-          <a routerLink="/infraestructura" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
-            <span class="material-icons-outlined">router</span>
-            <span>Infraestructura</span>
-          </a>
-          <a routerLink="/configuracion-ia" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
-            <span class="material-icons-outlined">settings</span>
-            <span>Configuración</span>
-          </a>
-          <a routerLink="/usuarios" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
-            <span class="material-icons-outlined">admin_panel_settings</span>
-            <span>Usuarios y Legal</span>
-          </a>
-        </nav>
+        @if (auth.isOperator()) {
+          <div class="nav-caption">MI TURNO</div>
+          <nav class="monitoring-nav" aria-label="Navegación de operador">
+            <a routerLink="/operador/inicio" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">home</span>
+              <span>Inicio</span>
+            </a>
+            <a routerLink="/operador/monitoreo" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">videocam</span>
+              <span>Monitoreo en vivo</span>
+            </a>
+            <a routerLink="/operador/alertas" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">notifications_active</span>
+              <span>Revisar alertas</span>
+              @if (auth.assignedPendingIncidents().length > 0) {
+                <span class="nav-pill-count">{{ auth.assignedPendingIncidents().length }}</span>
+              }
+            </a>
+            <a routerLink="/operador/historial" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">history</span>
+              <span>Historial</span>
+            </a>
+            <a routerLink="/operador/perfil" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">person</span>
+              <span>Mi perfil</span>
+            </a>
+          </nav>
+        } @else {
+          <div class="nav-caption">CENTRO DE CONTROL</div>
+          <nav class="monitoring-nav" aria-label="Navegación principal">
+            <a routerLink="/monitoreo" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">grid_view</span>
+              <span>Panel General</span>
+            </a>
+            <a routerLink="/incidentes" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">history</span>
+              <span>Historial</span>
+              @if (data.pendingIncidents().length > 0) {
+                <span class="nav-pill-count">{{ data.pendingIncidents().length }}</span>
+              }
+            </a>
+            <a routerLink="/infraestructura" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">router</span>
+              <span>Infraestructura</span>
+            </a>
+            <a routerLink="/configuracion-ia" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">settings</span>
+              <span>Configuración</span>
+            </a>
+            <a routerLink="/usuarios" routerLinkActive="selected" class="nav-item" (click)="mobileNavOpen.set(false)">
+              <span class="material-icons-outlined">admin_panel_settings</span>
+              <span>Usuarios y Legal</span>
+            </a>
+          </nav>
+        }
 
         <div class="sidebar-bottom">
           <div class="system-status">
@@ -73,12 +116,17 @@ import { Incident } from '../models/database.models';
               <span class="material-icons-outlined">check_circle</span>
               <strong>Sistema operativo</strong>
             </div>
-            <span>IA activa · 120 ms</span>
-            <span>{{ data.cameras().length }} cámaras · {{ data.sirens().length }} sirenas</span>
+            @if (auth.isOperator()) {
+              <span>Todo funcionando con normalidad</span>
+              <span>{{ auth.assignedOnlineCameras().length }} de {{ auth.assignedCameras().length }} cámaras en línea</span>
+            } @else {
+              <span>IA activa · 120 ms</span>
+              <span>{{ data.cameras().length }} cámaras · {{ data.sirens().length }} sirenas</span>
+            }
           </div>
-          <div class="campus-name">Campus Central</div>
+          <div class="campus-name">{{ data.currentUser().campus_name || 'Campus Central' }}</div>
           <div class="operator-session">
-            Sesión · {{ data.currentUser().name }} ({{ data.currentUser().role }})
+            {{ data.currentUser().name }} · {{ auth.currentRoleLabel() }}
           </div>
         </div>
       </aside>
@@ -97,16 +145,18 @@ import { Incident } from '../models/database.models';
           <div class="breadcrumb">
             <span>Organización</span>
             <span class="breadcrumb-slash">/</span>
-            <span>Campus Central</span>
+            <span>{{ data.currentUser().campus_name || 'Campus Central' }}</span>
             <span class="breadcrumb-slash">/</span>
-            <strong>Monitoreo en vivo</strong>
+            <strong>{{ currentSectionLabel() }}</strong>
           </div>
 
           <div class="topbar-actions">
-            <button class="simulate-alert-btn" type="button" (click)="triggerSimulatedAlert()" title="Simular nueva detección de violencia por IA">
-              <span class="material-icons-outlined">bolt</span>
-              <span>Simular alerta IA</span>
-            </button>
+            @if (!auth.isOperator()) {
+              <button class="simulate-alert-btn" type="button" (click)="triggerSimulatedAlert()" title="Simular nueva detección de violencia por IA">
+                <span class="material-icons-outlined">bolt</span>
+                <span>Simular alerta IA</span>
+              </button>
+            }
 
             <span class="live-pill"><i class="dot"></i> EN VIVO</span>
 
@@ -119,20 +169,56 @@ import { Incident } from '../models/database.models';
               <span class="material-icons-outlined">{{ data.darkMode() ? 'light_mode' : 'dark_mode' }}</span>
             </button>
 
-            <button class="notification-button" type="button" aria-label="Notificaciones" (click)="openPriorityReview()">
+            <button class="notification-button" type="button" aria-label="Notificaciones" (click)="onNotificationBellClick()">
               <span class="material-icons-outlined">notifications</span>
-              @if (data.pendingIncidents().length > 0) {
-                <span class="notif-dot">{{ data.pendingIncidents().length }}</span>
+              @if (activePendingCount() > 0) {
+                <span class="notif-dot">{{ activePendingCount() }}</span>
               }
             </button>
 
-            <button class="operator-chip" type="button" (click)="router.navigate(['/login'])" title="Cambiar operador o cerrar sesión">
-              {{ data.currentUser().name.split(' ')[0] }} · {{ data.currentUser().role }}
+            <!-- Discreet Profile & Role Switcher Pill -->
+            <button
+              class="operator-chip role-switcher-pill"
+              type="button"
+              [matMenuTriggerFor]="roleMenu"
+              title="Cambiar vista de rol o cuenta">
+              <span class="role-dot" [class.is-op]="auth.isOperator()"></span>
+              <span>{{ data.currentUser().name.split(' ')[0] }} · {{ auth.currentRoleLabel() }}</span>
+              <span class="material-icons-outlined chevron-ic">expand_more</span>
             </button>
+
+            <mat-menu #roleMenu="matMenu" xPosition="before">
+              <div class="role-menu-header">
+                <small>CAMBIAR VISTA (DEMO)</small>
+              </div>
+              <button mat-menu-item (click)="switchToRole('OPERATOR')">
+                <span class="material-icons-outlined menu-ic" [class.active-ic]="auth.isOperator()">
+                  {{ auth.isOperator() ? 'radio_button_checked' : 'radio_button_unchecked' }}
+                </span>
+                <span>Operador · Valeria Salazar</span>
+              </button>
+              <button mat-menu-item (click)="switchToRole('ADMIN')">
+                <span class="material-icons-outlined menu-ic" [class.active-ic]="!auth.isOperator()">
+                  {{ !auth.isOperator() ? 'radio_button_checked' : 'radio_button_unchecked' }}
+                </span>
+                <span>Administrador · Ing. Roberto Quispe</span>
+              </button>
+              <mat-divider></mat-divider>
+              @if (auth.isOperator()) {
+                <button mat-menu-item (click)="router.navigate(['/operador/perfil'])">
+                  <span class="material-icons-outlined menu-ic">person</span>
+                  <span>Mi perfil y preferencias</span>
+                </button>
+              }
+              <button mat-menu-item (click)="onLogout()">
+                <span class="material-icons-outlined menu-ic">logout</span>
+                <span>Cerrar sesión</span>
+              </button>
+            </mat-menu>
           </div>
         </header>
 
-        @if (data.noticeMessage()) {
+        @if (data.noticeMessage() && !auth.isOperator()) {
           <div class="global-notice-wrapper">
             <div class="notice-banner" role="status">
               <div class="notice-content">
@@ -149,12 +235,12 @@ import { Incident } from '../models/database.models';
         <router-outlet />
       </div>
 
-      <!-- Shared Incident Review Dialog -->
+      <!-- Shared Incident Review Dialog (used in Admin views) -->
       <app-incident-review-modal
         [incident]="activeReviewIncident()"
         (closed)="activeReviewIncident.set(null)" />
 
-      <!-- Mandatory Terms & Conditions Acceptance Modal (if current user hasn't accepted current terms_and_conditions) -->
+      <!-- Mandatory Terms & Conditions Acceptance Modal -->
       @if (!data.hasCurrentUserAcceptedTerms()) {
         <div class="m3-dialog-backdrop">
           <section class="m3-dialog" role="dialog" aria-modal="true">
@@ -317,7 +403,7 @@ import { Incident } from '../models/database.models';
     }
     .system-status {
       display: flex;
-      min-height: 108px;
+      min-height: 104px;
       flex-direction: column;
       gap: 5px;
       padding: 15px;
@@ -479,18 +565,52 @@ import { Incident } from '../models/database.models';
       place-items: center;
     }
     .operator-chip {
-      min-height: 34px;
-      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 12px 0 14px;
       border: 1px solid var(--m3-outline);
-      border-radius: 8px;
-      background: transparent;
+      border-radius: 100px;
+      background: var(--m3-card);
       color: var(--m3-ink);
       font-size: 12.5px;
       font-weight: 500;
       white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s;
     }
     .operator-chip:hover {
       background: var(--m3-low);
+      border-color: var(--m3-primary);
+    }
+    .role-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--m3-primary);
+    }
+    .role-dot.is-op {
+      background: var(--m3-success);
+    }
+    .chevron-ic {
+      font-size: 18px;
+      color: var(--m3-muted);
+    }
+    .role-menu-header {
+      padding: 6px 16px 4px;
+      color: var(--m3-muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+    }
+    .menu-ic {
+      font-size: 19px;
+      margin-right: 10px;
+      vertical-align: middle;
+      color: var(--m3-muted);
+    }
+    .menu-ic.active-ic {
+      color: var(--m3-primary);
     }
     .global-notice-wrapper {
       width: min(100%, 1440px);
@@ -612,7 +732,16 @@ import { Incident } from '../models/database.models';
       .topbar {
         padding-inline: 18px;
       }
-      .current-time, .operator-chip {
+      .current-time {
+        display: none;
+      }
+    }
+    @media (max-width: 600px) {
+      .breadcrumb span:first-child,
+      .breadcrumb span:nth-child(2) {
+        display: none;
+      }
+      .live-pill {
         display: none;
       }
     }
@@ -620,10 +749,57 @@ import { Incident } from '../models/database.models';
 })
 export class MainLayoutComponent {
   readonly data = inject(CentinelaDataService);
+  readonly auth = inject(AuthService);
   readonly router = inject(Router);
+  private readonly snackBar = inject(MatSnackBar);
 
   readonly mobileNavOpen = signal<boolean>(false);
   readonly activeReviewIncident = signal<Incident | null>(null);
+  readonly currentUrl = signal<string>(this.router.url);
+
+  readonly activePendingCount = computed(() =>
+    this.auth.isOperator()
+      ? this.auth.assignedPendingIncidents().length
+      : this.data.pendingIncidents().length
+  );
+
+  readonly currentSectionLabel = computed(() => {
+    const url = this.currentUrl();
+    if (url.includes('/operador/inicio')) return 'Inicio';
+    if (url.includes('/operador/monitoreo')) return 'Monitoreo en vivo';
+    if (url.includes('/operador/alertas')) return 'Revisar alertas';
+    if (url.includes('/operador/historial')) return 'Historial';
+    if (url.includes('/operador/perfil')) return 'Mi perfil';
+    if (url.includes('/camara-en-vivo')) return 'Cámara en vivo';
+    if (url.includes('/incidentes')) return 'Historial';
+    if (url.includes('/infraestructura')) return 'Infraestructura';
+    if (url.includes('/configuracion-ia')) return 'Configuración';
+    if (url.includes('/usuarios')) return 'Usuarios y Legal';
+    return 'Panel General';
+  });
+
+  constructor() {
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe((e) => this.currentUrl.set(e.urlAfterRedirects));
+  }
+
+  onFabClick(): void {
+    this.mobileNavOpen.set(false);
+    if (this.auth.isOperator()) {
+      this.router.navigate(['/operador/alertas']);
+    } else {
+      this.openPriorityReview();
+    }
+  }
+
+  onNotificationBellClick(): void {
+    if (this.auth.isOperator()) {
+      this.router.navigate(['/operador/alertas']);
+    } else {
+      this.openPriorityReview();
+    }
+  }
 
   openPriorityReview(): void {
     const priority = this.data.priorityIncident() ?? this.data.incidents()[0] ?? null;
@@ -633,5 +809,24 @@ export class MainLayoutComponent {
   triggerSimulatedAlert(): void {
     const created = this.data.simulateNewViolenceAlert();
     this.activeReviewIncident.set(created);
+  }
+
+  switchToRole(mode: 'ADMIN' | 'OPERATOR'): void {
+    this.auth.switchRoleMode(mode);
+    const label = mode === 'OPERATOR' ? 'Operador (Valeria Salazar)' : 'Administrador (Ing. Roberto Quispe)';
+    this.snackBar.open(`Cambiaste a la vista de ${label}`, 'Entendido', {
+      duration: 3000,
+      horizontalPosition: 'end',
+      verticalPosition: 'bottom'
+    });
+  }
+
+  onLogout(): void {
+    this.auth.logout();
+    this.snackBar.open('Sesión cerrada correctamente.', 'OK', {
+      duration: 2800,
+      horizontalPosition: 'end',
+      verticalPosition: 'bottom'
+    });
   }
 }

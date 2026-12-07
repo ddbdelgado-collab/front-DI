@@ -135,6 +135,17 @@ export interface User {
   role: UserRole;
   is_active: boolean;
   created_at: string;           // timestamptz
+  // Frontend session metadata (aligned with campus/zone assignment)
+  campus_name?: string;
+  assigned_zone_ids?: number[];
+}
+
+export type OperatorStartView = 'inicio' | 'monitoreo' | 'alertas';
+
+export interface OperatorPreferences {
+  soundEnabled: boolean;
+  screenNotifications: boolean;
+  initialView: OperatorStartView;
 }
 
 export interface TermsAndConditions {

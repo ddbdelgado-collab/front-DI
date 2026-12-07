@@ -95,6 +95,29 @@ button {
   cursor: pointer;
 }
 
+/* Ensure Angular Material M3/MDC outline form-fields keep clean left-aligned labels and icon spacing */
+.mat-mdc-form-field-appearance-outline {
+  .mat-mdc-form-field-icon-prefix {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px 0 14px !important;
+  }
+
+  .mat-mdc-form-field-icon-suffix {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 4px 0 6px !important;
+  }
+
+  .mat-mdc-form-field-infix {
+    text-align: left;
+  }
+
+  .mdc-floating-label {
+    text-align: left;
+  }
+}
+
 /* Shared M3 utility classes matching MonitoringDashboard base design */
 .m3-page {
   width: min(100%, 1440px);
